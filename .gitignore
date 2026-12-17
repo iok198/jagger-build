@@ -1,0 +1,15 @@
+mecab-jumandic-*
+KWDLC
+out
+config.*
+src/.deps
+tools
+stamp-h1
+Makefile
+src/jagger
+src/jagger-jagger.o
+src/train_jagger
+src/train_jagger-train_jagger.o
+.zig-cache
+zig-out
+model
