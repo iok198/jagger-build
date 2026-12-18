@@ -1,6 +1,6 @@
 const std = @import("std");
 
-pub fn build(b: *std.Build) !void {
+pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
@@ -14,6 +14,9 @@ pub fn build(b: *std.Build) !void {
     trainer_mod.addCSourceFile(.{ .file = b.path("src/train_jagger.cc") });
     const trainer_exe = b.addExecutable(.{ .name = "train_jagger", .root_module = trainer_mod });
     b.installArtifact(trainer_exe);
+
+    const prefix = std.Build.LazyPath{ .relative = .{ .base = .install_prefix, .sub_path = "lib/jagger/model/kwdlc" } };
+    std.debug.print("{f}\n", .{prefix});
 
     const jagger_mod = b.createModule(.{
         .target = target,

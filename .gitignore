@@ -3,7 +3,6 @@ KWDLC
 out
 config.*
 src/.deps
-tools
 stamp-h1
 Makefile
 src/jagger
