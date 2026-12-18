@@ -13,3 +13,5 @@ src/train_jagger-train_jagger.o
 .zig-cache
 zig-out
 model
+pat
+a.out
