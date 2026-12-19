@@ -15,8 +15,7 @@ pub fn build(b: *std.Build) void {
     const trainer_exe = b.addExecutable(.{ .name = "train_jagger", .root_module = trainer_mod });
     b.installArtifact(trainer_exe);
 
-    const prefix = std.Build.LazyPath{ .relative = .{ .base = .install_prefix, .sub_path = "lib/jagger/model/kwdlc" } };
-    std.debug.print("{f}\n", .{prefix});
+    const prefix = std.Build.LazyPath{ .relative = .{ .base = .install_lib, .sub_path = "jagger/model/kwdlc" } };
 
     const jagger_mod = b.createModule(.{
         .target = target,
@@ -24,7 +23,7 @@ pub fn build(b: *std.Build) void {
         .link_libcpp = true,
     });
     jagger_mod.addIncludePath(b.path("src"));
-    jagger_mod.addCMacro("JAGGER_DEFAULT_MODEL", "\"./out/lib/jagger/model/kwdlc\"");
+    jagger_mod.addCMacro("JAGGER_DEFAULT_MODEL", b.fmt("\"{f}\"", .{prefix}));
     jagger_mod.addCSourceFile(.{ .file = b.path("src/jagger.cc") });
     const jagger_exe = b.addExecutable(.{ .name = "jagger", .root_module = jagger_mod });
     b.installArtifact(jagger_exe);

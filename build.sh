@@ -1,9 +1,10 @@
 #!/bin/bash
 
-mkdir -p out/lib/jagger/model/kwdlc
+PREFIX=./out/lib/jagger/model/kwdlc
+mkdir -p $PREFIX
 
-cat KWDLC/knp/*/*.knp | python3 tools/juman2jagger.py ./out/lib/jagger/model/kwdlc/train.JAG
-fd . -e "csv" mecab-jumandic-7.0-20130310 | sort | xargs cat > ./out/lib/jagger/model/kwdlc/dict
+cat KWDLC/knp/*/*.knp | python3 tools/juman2jagger.py $PREFIX/train.JAG
+fd . -e "csv" mecab-jumandic-7.0-20130310 | sort | xargs cat > $PREFIX/dict
 
 zig build --prefix ./out
-./out/bin/train_jagger -m ./out/lib/jagger/model/kwdlc/ -d ./out/lib/jagger/model/kwdlc/dict ./out/lib/jagger/model/kwdlc/train.JAG
+./out/bin/train_jagger -m $PREFIX -d $PREFIX/dict $PREFIX/train.JAG
