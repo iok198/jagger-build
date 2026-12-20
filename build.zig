@@ -59,20 +59,25 @@ pub fn build(b: *std.Build) void {
 
     const call_train_step = b.addRunArtifact(trainer_exe);
     call_train_step.addArg("-m");
-    call_train_step.addFileArg2(model_prefix, .{});
+    const patterns = call_train_step.addOutputDirectoryArg2("jagger/model/kwdlc/", .{ .make_absolute = true });
     call_train_step.addArg("-d");
-    call_train_step.addFileArg2(dict_out, .{});
-    call_train_step.addFileArg2(train_out, .{});
+    call_train_step.addFileArg2(dict_out, .{ .make_absolute = true });
+    call_train_step.addFileArg2(train_out, .{ .make_absolute = true });
 
     const train_step = b.step("train_jagger", "Run the training step for jagger");
-    train_step.dependOn(&train_jagger_step.step);
     train_step.dependOn(&b.addInstallFileWithDir(dict_out, .lib, "jagger/model/kwdlc/dict").step);
     train_step.dependOn(&b.addInstallFileWithDir(train_out, .lib, "jagger/model/kwdlc/train.JAG").step);
+    train_step.dependOn(&b.addInstallFileWithDir(patterns.path(b, "patterns.da"), .lib, "jagger/model/kwdlc/patterns.da").step);
+    train_step.dependOn(&b.addInstallFileWithDir(patterns.path(b, "patterns"), .lib, "jagger/model/kwdlc/patterns").step);
+    train_step.dependOn(&b.addInstallFileWithDir(patterns.path(b, "patterns.cp2i"), .lib, "jagger/model/kwdlc/patterns.cp2i").step);
+    train_step.dependOn(&b.addInstallFileWithDir(patterns.path(b, "patterns.fs"), .lib, "jagger/model/kwdlc/patterns.fs").step);
+    train_step.dependOn(&b.addInstallFileWithDir(patterns.path(b, "patterns"), .lib, "jagger/model/kwdlc/patterns").step);
+    train_step.dependOn(&train_jagger_step.step);
     train_step.dependOn(&call_train_step.step);
 
     const call_jagger = b.addRunArtifact(jagger_exe);
+    call_jagger.step.dependOn(train_step);
     call_jagger.addPassthruArgs();
     const jagger_step = b.step("jagger", "Call jagger");
-    jagger_step.dependOn(&train_jagger_step.step);
     jagger_step.dependOn(&call_jagger.step);
 }
