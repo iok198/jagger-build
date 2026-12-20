@@ -50,14 +50,29 @@ pub fn build(b: *std.Build) void {
             .root_source_file = b.path("train_jagger.zig"),
         }),
     });
+
     const train_jagger_step = b.addRunArtifact(train_jagger_exe);
     const dict_out = train_jagger_step.addOutputFileArg2("dict", .{ .make_absolute = true });
     const train_out = train_jagger_step.addOutputFileArg2("train.JAG", .{ .make_absolute = true });
     train_jagger_step.addDirectoryArg2(dict, .{ .make_absolute = true });
     train_jagger_step.addDirectoryArg2(kwdlc, .{ .make_absolute = true });
 
+    const call_train_step = b.addRunArtifact(trainer_exe);
+    call_train_step.addArg("-m");
+    call_train_step.addFileArg2(model_prefix, .{});
+    call_train_step.addArg("-d");
+    call_train_step.addFileArg2(dict_out, .{});
+    call_train_step.addFileArg2(train_out, .{});
+
     const train_step = b.step("train_jagger", "Run the training step for jagger");
     train_step.dependOn(&train_jagger_step.step);
     train_step.dependOn(&b.addInstallFileWithDir(dict_out, .lib, "jagger/model/kwdlc/dict").step);
     train_step.dependOn(&b.addInstallFileWithDir(train_out, .lib, "jagger/model/kwdlc/train.JAG").step);
+    train_step.dependOn(&call_train_step.step);
+
+    const call_jagger = b.addRunArtifact(jagger_exe);
+    call_jagger.addPassthruArgs();
+    const jagger_step = b.step("jagger", "Call jagger");
+    jagger_step.dependOn(&train_jagger_step.step);
+    jagger_step.dependOn(&call_jagger.step);
 }
