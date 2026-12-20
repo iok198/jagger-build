@@ -51,14 +51,13 @@ pub fn build(b: *std.Build) void {
         }),
     });
     const train_jagger_step = b.addRunArtifact(train_jagger_exe);
-    // const dict_path = model_prefix.path(b, "dict");
     const dict_out = train_jagger_step.addOutputFileArg2("dict", .{ .make_absolute = true });
+    const train_out = train_jagger_step.addOutputFileArg2("train.JAG", .{ .make_absolute = true });
     train_jagger_step.addDirectoryArg2(dict, .{ .make_absolute = true });
     train_jagger_step.addDirectoryArg2(kwdlc, .{ .make_absolute = true });
-    train_jagger_step.addDirectoryArg2(model_prefix, .{});
 
     const train_step = b.step("train_jagger", "Run the training step for jagger");
-    // train_step.dependOn(&b.addRunArtifact(trainer_exe).step);
     train_step.dependOn(&train_jagger_step.step);
-    train_step.dependOn(&b.addInstallFileWithDir(dict_out, .lib, "dict").step);
+    train_step.dependOn(&b.addInstallFileWithDir(dict_out, .lib, "jagger/model/kwdlc/dict").step);
+    train_step.dependOn(&b.addInstallFileWithDir(train_out, .lib, "jagger/model/kwdlc/train.JAG").step);
 }
