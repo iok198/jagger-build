@@ -10,7 +10,7 @@
             .hash = "N-V-__8AAO1nCQAEM9QK8JRQq2GFfcQ3GmezsO0FGpVNFXXr",
         },
         .kwdlc = .{
-            .url = "git+https://github.com/ku-nlp/KWDLC",
+            .url = "git+https://github.com/ku-nlp/KWDLC#c6ae49d29eca4e1134c6676d682adf5ed6a25f5a",
             .hash = "N-V-__8AABO-VAI5JKVFjICCfNf0q8bwB79tZZ7RgJhXKbJG",
         },
         .@"mecab-jumandic-7.0-20130310" = .{
