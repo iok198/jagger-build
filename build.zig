@@ -5,6 +5,8 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
+    const upstream = b.dependency("jagger-2026-12-03", .{});
+
     const dict = b.option(LazyPath, "dict", "Path of mecab-jumandic compatable dictionary") orelse b.path("mecab-jumandic-7.0-20130310");
     const corpus = b.option(LazyPath, "corpus", "Path to corpus") orelse b.path("KWDLC");
     const corpus_name = b.option([]const u8, "corpus-type", "Type of corpus (kwdlc, kyoto)") orelse "kwdlc";
@@ -15,9 +17,10 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .link_libcpp = true,
     });
-    trainer_mod.addIncludePath(b.path("src"));
+
+    trainer_mod.addIncludePath(upstream.path("src"));
     trainer_mod.addCMacro("NUM_POS_FIELD", "4");
-    trainer_mod.addCSourceFile(.{ .file = b.path("src/train_jagger.cc") });
+    trainer_mod.addCSourceFile(.{ .file = upstream.path("src/train_jagger.cc") });
     const trainer_exe = b.addExecutable(.{ .name = "train_jagger", .root_module = trainer_mod });
     b.installArtifact(trainer_exe);
 
@@ -40,9 +43,9 @@ pub fn build(b: *std.Build) void {
         .link_libcpp = true,
     });
     jagger_mod.addIncludePath(gen_out.dirname());
-    jagger_mod.addIncludePath(b.path("src"));
+    jagger_mod.addIncludePath(upstream.path("src"));
     jagger_mod.addCMacro("HAVE_CONFIG_H", "1");
-    jagger_mod.addCSourceFile(.{ .file = b.path("src/jagger.cc") });
+    jagger_mod.addCSourceFile(.{ .file = upstream.path("src/jagger.cc") });
     const jagger_exe = b.addExecutable(.{ .name = "jagger", .root_module = jagger_mod });
     b.installArtifact(jagger_exe);
 

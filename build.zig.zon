@@ -1,0 +1,20 @@
+.{
+    .name = .jagger_2026_12_03,
+    .version = "0.0.1",
+    .minimum_zig_version = "0.17.1",
+    .paths = .{ "build.zig", "build.zig.zon", "generate_headers.zig", "train_jagger.zig" },
+    .fingerprint = 0x6d6a26c12070fc3d,
+    .dependencies = .{
+        .@"jagger-2026-12-03" = .{
+            .url = "http://www.tkl.iis.u-tokyo.ac.jp/~ynaga/jagger/jagger-2026-12-03.tar.gz",
+            .hash = "N-V-__8AAO1nCQAEM9QK8JRQq2GFfcQ3GmezsO0FGpVNFXXr",
+            .paths = .{
+                "src/ccedar_core.h",
+                "src/jagger.cc",
+                "src/jagger.h",
+                "src/train_jagger",
+                "src/train_jagger.cc",
+            },
+        },
+    },
+}
