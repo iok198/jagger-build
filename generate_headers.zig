@@ -12,5 +12,6 @@ pub fn main(init: std.process.Init) !void {
     var writer = file.writer(io, &.{});
     try writer.interface.print(
         \\#define JAGGER_DEFAULT_MODEL "{s}"
+        \\
     , .{value});
 }

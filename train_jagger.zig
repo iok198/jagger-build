@@ -1,9 +1,11 @@
 const std = @import("std");
 const cwd = std.Io.Dir.cwd();
+const Allocator = std.mem.Allocator;
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
-    const gpa = init.gpa;
+    const arena = init.arena;
+    const gpa = arena.allocator();
 
     var args_iter = init.minimal.args.iterate();
     _ = args_iter.next();
@@ -12,52 +14,44 @@ pub fn main(init: std.process.Init) !void {
     const dict_dir_path = args_iter.next().?;
     const train_dir_path = args_iter.next().?;
 
-    try generate_dict(gpa, io, dict_file_path, dict_dir_path);
-    try process_corpus(gpa, io, train_file_path, train_dir_path);
+    try generateDict(gpa, io, dict_file_path, dict_dir_path);
+    try processCorpus(gpa, io, train_file_path, train_dir_path);
 }
 
-fn process_corpus(gpa: std.mem.Allocator, io: std.Io, train_file_path: []const u8, train_dir_path: []const u8) !void {
+fn processCorpus(gpa: Allocator, io: std.Io, train_file_path: []const u8, train_dir_path: []const u8) !void {
     const train_file = try cwd.createFile(io, train_file_path, .{});
     defer train_file.close(io);
     var buffer: [1024]u8 = undefined;
     var train_writer = train_file.writer(io, buffer[0..]);
 
     const knp_path = try std.fs.path.join(gpa, &.{ train_dir_path, "knp" });
-    defer gpa.free(knp_path);
     const knp_dir = try cwd.openDir(io, knp_path, .{
         .iterate = true,
         .access_sub_paths = true,
     });
     defer knp_dir.close(io);
     const dirs = try getSorted(gpa, io, &knp_dir, .directory);
-    defer {
-        for (dirs) |dir| gpa.free(dir);
-        gpa.free(dirs);
-    }
 
-    for (dirs) |dir_name| {
+    for (dirs.items) |dir_name| {
         var dir = try knp_dir.openDir(io, dir_name, .{ .iterate = true, .access_sub_paths = true });
         defer dir.close(io);
         const file_names = try getSorted(gpa, io, &dir, .{ .file = ".knp" });
-        defer {
-            for (file_names) |file_name| gpa.free(file_name);
-            gpa.free(file_names);
-        }
 
-        for (file_names) |file_name| {
+        for (file_names.items) |file_name| {
             const knp_file = try dir.openFile(io, file_name, .{});
             defer knp_file.close(io);
             var file_buffer: [1024]u8 = undefined;
             var reader = knp_file.readerStreaming(io, file_buffer[0..]);
-            while (process_line(&reader.interface, &train_writer.interface)) {} else |_| {}
+            while (true) {
+                const line = try reader.interface.takeDelimiter('\n') orelse break;
+                try processLine(line, &train_writer.interface);
+            }
             try train_writer.interface.flush();
         }
     }
 }
 
-fn process_line(reader: *std.Io.Reader, writer: *std.Io.Writer) !void {
-    const line = try reader.takeDelimiter('\n') orelse return error.EndOfStream;
-
+fn processLine(line: []const u8, writer: *std.Io.Writer) !void {
     switch (line[0]) {
         '*', '+', '#' => return,
         'E' => _ = try writer.print("{s}\n", .{line}),
@@ -91,7 +85,7 @@ fn process_line(reader: *std.Io.Reader, writer: *std.Io.Writer) !void {
     }
 }
 
-fn generate_dict(gpa: std.mem.Allocator, io: std.Io, dict_file_path: []const u8, dict_dir_path: []const u8) !void {
+fn generateDict(gap: Allocator, io: std.Io, dict_file_path: []const u8, dict_dir_path: []const u8) !void {
     const dict_file = try cwd.createFile(io, dict_file_path, .{});
     defer dict_file.close(io);
     var buffer: [1024]u8 = undefined;
@@ -102,13 +96,9 @@ fn generate_dict(gpa: std.mem.Allocator, io: std.Io, dict_file_path: []const u8,
         .access_sub_paths = true,
     });
     defer dict_dir.close(io);
-    const csv_files = try getSorted(gpa, io, &dict_dir, .{ .file = ".csv" });
-    defer {
-        for (csv_files) |file| gpa.free(file);
-        gpa.free(csv_files);
-    }
+    const csv_files = try getSorted(gap, io, &dict_dir, .{ .file = ".csv" });
 
-    for (csv_files) |file_name| {
+    for (csv_files.items) |file_name| {
         const file = try dict_dir.openFile(io, file_name, .{});
         defer file.close(io);
         var file_buffer: [1024]u8 = undefined;
@@ -119,14 +109,14 @@ fn generate_dict(gpa: std.mem.Allocator, io: std.Io, dict_file_path: []const u8,
 }
 
 fn getSorted(
-    gpa: std.mem.Allocator,
+    gpa: Allocator,
     io: std.Io,
     dir: *const std.Io.Dir,
     search_type: union(enum) {
         directory,
         file: []const u8,
     },
-) ![][]const u8 {
+) !std.ArrayList([]const u8) {
     var entries: std.ArrayList([]const u8) = try .initCapacity(gpa, 30);
     errdefer entries.deinit(gpa);
     var dir_iter = dir.iterate();
@@ -140,7 +130,7 @@ fn getSorted(
     }
     std.mem.sort([]const u8, entries.items, {}, lessThan);
 
-    return try entries.toOwnedSlice(gpa);
+    return entries;
 }
 
 fn lessThan(_: void, left: []const u8, right: []const u8) bool {

@@ -1,7 +1,7 @@
 const std = @import("std");
 const LazyPath = std.Build.LazyPath;
 
-const CorpusType = enum(u8) { kwdlc, kyoto, custom };
+const CorpusType = enum { kwdlc, kyoto, custom };
 
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
@@ -10,7 +10,7 @@ pub fn build(b: *std.Build) void {
     const upstream = b.dependency("jagger-2026-12-03", .{});
 
     const dict = b.option(LazyPath, "dict", "Path of mecab-jumandic compatable dictionary") orelse b.dependency("mecab-jumandic-7.0-20130310", .{}).path("");
-    const corpus = b.option(CorpusType, "corpus", "Type of corpus (kwdlc, kyoto)") orelse .kwdlc;
+    const corpus = b.option(CorpusType, "corpus", "Type of corpus") orelse .kwdlc;
     const corpus_path = b.option(LazyPath, "corpus-path", "Path to corpus") orelse switch (corpus) {
         .kwdlc => b.dependency("kwdlc", .{}).path(""),
         .kyoto => @panic("TODO: Process Kyoto corpus"),
@@ -94,8 +94,6 @@ pub fn build(b: *std.Build) void {
         .install_dir = .lib,
         .install_subdir = model_path,
     }).step);
-    train_step.dependOn(&train_jagger_step.step);
-    train_step.dependOn(&call_train_step.step);
     b.getInstallStep().dependOn(train_step);
 
     const call_jagger = b.addRunArtifact(jagger_exe);
