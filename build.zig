@@ -87,7 +87,6 @@ pub fn build(b: *std.Build) void {
     call_train_step.addFileArg2(train_out, .{ .make_absolute = true });
 
     const train_step = b.step("train_jagger", "Run the training step for jagger");
-    train_step.dependOn(b.getInstallStep());
     train_step.dependOn(&b.addInstallFileWithDir(dict_out, .lib, b.fmt("{s}/dict", .{model_path})).step);
     train_step.dependOn(&b.addInstallFileWithDir(train_out, .lib, b.fmt("{s}/train.JAG", .{model_path})).step);
     train_step.dependOn(&b.addInstallDirectory(.{
@@ -97,6 +96,7 @@ pub fn build(b: *std.Build) void {
     }).step);
     train_step.dependOn(&train_jagger_step.step);
     train_step.dependOn(&call_train_step.step);
+    b.getInstallStep().dependOn(train_step);
 
     const call_jagger = b.addRunArtifact(jagger_exe);
     call_jagger.step.dependOn(train_step);
