@@ -49,11 +49,7 @@ fn process_corpus(gpa: std.mem.Allocator, io: std.Io, train_file_path: []const u
             defer knp_file.close(io);
             var file_buffer: [1024]u8 = undefined;
             var reader = knp_file.readerStreaming(io, file_buffer[0..]);
-            line: while (true) {
-                process_line(&reader.interface, &train_writer.interface) catch {
-                    break :line;
-                };
-            }
+            while (process_line(&reader.interface, &train_writer.interface)) {} else |_| {}
             try train_writer.interface.flush();
         }
     }
@@ -122,11 +118,15 @@ fn generate_dict(gpa: std.mem.Allocator, io: std.Io, dict_file_path: []const u8,
     }
 }
 
-const SearchEntry = union(enum) {
-    directory,
-    file: []const u8,
-};
-fn getSorted(gpa: std.mem.Allocator, io: std.Io, dir: *const std.Io.Dir, search_type: SearchEntry) ![][]const u8 {
+fn getSorted(
+    gpa: std.mem.Allocator,
+    io: std.Io,
+    dir: *const std.Io.Dir,
+    search_type: union(enum) {
+        directory,
+        file: []const u8,
+    },
+) ![][]const u8 {
     var entries: std.ArrayList([]const u8) = try .initCapacity(gpa, 30);
     errdefer entries.deinit(gpa);
     var dir_iter = dir.iterate();

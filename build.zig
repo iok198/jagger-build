@@ -1,8 +1,14 @@
 const std = @import("std");
+const LazyPath = std.Build.LazyPath;
 
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
+
+    const dict = b.option(LazyPath, "dict", "Path of mecab-jumandic compatable dictionary") orelse b.path("mecab-jumandic-7.0-20130310");
+    const corpus = b.option(LazyPath, "corpus", "Path to corpus") orelse b.path("KWDLC");
+    const corpus_name = b.option([]const u8, "corpus-type", "Type of corpus (kwdlc, kyoto)") orelse "kwdlc";
+    const model_path = b.fmt("jagger/model/{s}", .{corpus_name});
 
     const trainer_mod = b.createModule(.{
         .target = target,
@@ -15,7 +21,7 @@ pub fn build(b: *std.Build) void {
     const trainer_exe = b.addExecutable(.{ .name = "train_jagger", .root_module = trainer_mod });
     b.installArtifact(trainer_exe);
 
-    const model_prefix = b.graph.path(.install_lib, "jagger/model/kwdlc");
+    const model_prefix = b.graph.path(.install_lib, model_path);
     const gen_exe = b.addExecutable(.{
         .name = "generate_headers",
         .root_module = b.createModule(.{
@@ -40,8 +46,6 @@ pub fn build(b: *std.Build) void {
     const jagger_exe = b.addExecutable(.{ .name = "jagger", .root_module = jagger_mod });
     b.installArtifact(jagger_exe);
 
-    const dict = b.option(std.Build.LazyPath, "dict", "Path of mecab-jumandic compatable dictionary") orelse b.path("mecab-jumandic-7.0-20130310");
-    const kwdlc = b.option(std.Build.LazyPath, "kwdlc", "Path to KWDLC corpus") orelse b.path("KWDLC");
     const train_jagger_exe = b.addExecutable(.{
         .name = "run_train_jagger",
         .root_module = b.createModule(.{
@@ -55,23 +59,25 @@ pub fn build(b: *std.Build) void {
     const dict_out = train_jagger_step.addOutputFileArg2("dict", .{ .make_absolute = true });
     const train_out = train_jagger_step.addOutputFileArg2("train.JAG", .{ .make_absolute = true });
     train_jagger_step.addDirectoryArg2(dict, .{ .make_absolute = true });
-    train_jagger_step.addDirectoryArg2(kwdlc, .{ .make_absolute = true });
+    train_jagger_step.addDirectoryArg2(corpus, .{ .make_absolute = true });
 
     const call_train_step = b.addRunArtifact(trainer_exe);
+    _ = call_train_step.captureStdErr(.{});
     call_train_step.addArg("-m");
-    const patterns = call_train_step.addOutputDirectoryArg2("jagger/model/kwdlc/", .{ .make_absolute = true });
+    const patterns = call_train_step.addOutputDirectoryArg2("patterns", .{ .make_absolute = true });
     call_train_step.addArg("-d");
     call_train_step.addFileArg2(dict_out, .{ .make_absolute = true });
     call_train_step.addFileArg2(train_out, .{ .make_absolute = true });
 
     const train_step = b.step("train_jagger", "Run the training step for jagger");
-    train_step.dependOn(&b.addInstallFileWithDir(dict_out, .lib, "jagger/model/kwdlc/dict").step);
-    train_step.dependOn(&b.addInstallFileWithDir(train_out, .lib, "jagger/model/kwdlc/train.JAG").step);
-    train_step.dependOn(&b.addInstallFileWithDir(patterns.path(b, "patterns.da"), .lib, "jagger/model/kwdlc/patterns.da").step);
-    train_step.dependOn(&b.addInstallFileWithDir(patterns.path(b, "patterns"), .lib, "jagger/model/kwdlc/patterns").step);
-    train_step.dependOn(&b.addInstallFileWithDir(patterns.path(b, "patterns.cp2i"), .lib, "jagger/model/kwdlc/patterns.cp2i").step);
-    train_step.dependOn(&b.addInstallFileWithDir(patterns.path(b, "patterns.fs"), .lib, "jagger/model/kwdlc/patterns.fs").step);
-    train_step.dependOn(&b.addInstallFileWithDir(patterns.path(b, "patterns"), .lib, "jagger/model/kwdlc/patterns").step);
+    train_step.dependOn(b.getInstallStep());
+    train_step.dependOn(&b.addInstallFileWithDir(dict_out, .lib, b.fmt("{s}/dict", .{model_path})).step);
+    train_step.dependOn(&b.addInstallFileWithDir(train_out, .lib, b.fmt("{s}/train.JAG", .{model_path})).step);
+    train_step.dependOn(&b.addInstallDirectory(.{
+        .source_dir = patterns,
+        .install_dir = .lib,
+        .install_subdir = model_path,
+    }).step);
     train_step.dependOn(&train_jagger_step.step);
     train_step.dependOn(&call_train_step.step);
 
