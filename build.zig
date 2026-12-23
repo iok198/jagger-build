@@ -1,17 +1,31 @@
 const std = @import("std");
 const LazyPath = std.Build.LazyPath;
 
+const CorpusType = enum(u8) { kwdlc, kyoto, custom };
+
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
     const upstream = b.dependency("jagger-2026-12-03", .{});
 
-    const dict = b.option(LazyPath, "dict", "Path of mecab-jumandic compatable dictionary") orelse b.path("mecab-jumandic-7.0-20130310");
-    const corpus = b.option(LazyPath, "corpus", "Path to corpus") orelse b.path("KWDLC");
-    const corpus_name = b.option([]const u8, "corpus-type", "Type of corpus (kwdlc, kyoto)") orelse "kwdlc";
-    const model_path = b.fmt("jagger/model/{s}", .{corpus_name});
+    const dict = b.option(LazyPath, "dict", "Path of mecab-jumandic compatable dictionary") orelse b.dependency("mecab-jumandic-7.0-20130310", .{}).path("");
+    const corpus = b.option(CorpusType, "corpus", "Type of corpus (kwdlc, kyoto)") orelse .kwdlc;
+    const corpus_path = b.option(LazyPath, "corpus-path", "Path to corpus") orelse switch (corpus) {
+        .kwdlc => b.dependency("kwdlc", .{}).path(""),
+        .kyoto => @panic("TODO: Process Kyoto corpus"),
+        .custom => @panic("Must provide corpus path when using custom corpus"),
+    };
 
+    const model_path = b.pathJoin(&.{
+        "jagger", "model",
+        switch (corpus) {
+            .kwdlc => "kwdlc",
+            .kyoto => "kyoto",
+            // FIX: Get just the name of the tail directory
+            .custom => b.fmt("{f}", .{corpus_path}),
+        },
+    });
     const trainer_mod = b.createModule(.{
         .target = target,
         .optimize = optimize,
@@ -62,7 +76,7 @@ pub fn build(b: *std.Build) void {
     const dict_out = train_jagger_step.addOutputFileArg2("dict", .{ .make_absolute = true });
     const train_out = train_jagger_step.addOutputFileArg2("train.JAG", .{ .make_absolute = true });
     train_jagger_step.addDirectoryArg2(dict, .{ .make_absolute = true });
-    train_jagger_step.addDirectoryArg2(corpus, .{ .make_absolute = true });
+    train_jagger_step.addDirectoryArg2(corpus_path, .{ .make_absolute = true });
 
     const call_train_step = b.addRunArtifact(trainer_exe);
     _ = call_train_step.captureStdErr(.{});

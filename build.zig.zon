@@ -8,13 +8,14 @@
         .@"jagger-2026-12-03" = .{
             .url = "http://www.tkl.iis.u-tokyo.ac.jp/~ynaga/jagger/jagger-2026-12-03.tar.gz",
             .hash = "N-V-__8AAO1nCQAEM9QK8JRQq2GFfcQ3GmezsO0FGpVNFXXr",
-            .paths = .{
-                "src/ccedar_core.h",
-                "src/jagger.cc",
-                "src/jagger.h",
-                "src/train_jagger",
-                "src/train_jagger.cc",
-            },
+        },
+        .kwdlc = .{
+            .url = "git+https://github.com/ku-nlp/KWDLC",
+            .hash = "N-V-__8AABO-VAI5JKVFjICCfNf0q8bwB79tZZ7RgJhXKbJG",
+        },
+        .@"mecab-jumandic-7.0-20130310" = .{
+            .url = "https://distfiles.macports.org/mecab/mecab-jumandic-7.0-20130310.tar.gz",
+            .hash = "N-V-__8AAH1B4wwrYgvN8BLcNcYskVEYA6xnUC0OohX0IQC_",
         },
     },
 }
